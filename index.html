@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HHC Academy Student Management System</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js CDN for graphs -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- jsPDF CDN for receipt generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9; /* Light gray background */
+            color: #333;
+            min-height: 100vh;
+            display: flex;
+        }
+
+        /* Custom Scrollbar - dark theme for sidebar */
+        .sidebar::-webkit-scrollbar {
+            width: 8px;
+        }
+        .sidebar::-webkit-scrollbar-track {
+            background: #2d3748;
+            border-radius: 10px;
+        }
+        .sidebar::-webkit-scrollbar-thumb {
+            background: #4a5568;
+            border-radius: 10px;
+        }
+
+        /* Custom Scrollbar - light theme for main content */
+        .main-content::-webkit-scrollbar {
+            width: 8px;
+        }
+        .main-content::-webkit-scrollbar-track {
+            background: #e2e8f0;
+            border-radius: 10px;
+        }
+        .main-content::-webkit-scrollbar-thumb {
+            background: #cbd5e0;
+            border-radius: 10px;
+        }
+
+        /* CSS for the active navigation link to match the image */
+        .nav-link.active-nav {
+            background-color: #4a5568; /* A darker gray for the active link background */
+            color: #ffffff; /* White text for active link */
+        }
+        
+        .nav-link.active-nav .fa-tachometer-alt,
+        .nav-link.active-nav .fa-user-check,
+        .nav-link.active-nav .fa-users,
+        .nav-link.active-nav .fa-layer-group,
+        .nav-link.active-nav .fa-money-bill-wave,
+        .nav-link.active-nav .fa-list-alt,
+        .nav-link.active-nav .fa-building,
+        .nav-link.active-nav .fa-user-tie {
+            color: #ef4444; /* Red icon for the active link */
+        }
+
+        .tab-button.active {
+            @apply bg-red-600 text-white font-bold;
+        }
+
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #ef4444;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 2s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Card styles from the image */
+        .card {
+            background-color: #fff;
+            border-radius: 1rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        
+        .attendance-tab.active-attendance-tab {
+            border-bottom: 2px solid #ef4444;
+            color: #ef4444;
+        }
+
+        .summary-card {
+            background-color: #4338ca;
+            color: white;
+            border-radius: 1rem;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Main Container -->
+    <div class="flex h-screen w-full">
+
+        <!-- Sidebar -->
+        <aside class="w-64 bg-gray-800 text-gray-100 flex-shrink-0 flex flex-col p-6 overflow-y-auto sidebar">
+            <div class="flex items-center mb-10">
+                <i class="fas fa-bars text-2xl mr-4 text-red-500"></i>
+                <span class="text-2xl font-bold tracking-wide">HHC Academy</span>
+            </div>
+            
+            <!-- Navigation Links -->
+            <nav>
+                <a href="#" class="nav-link flex items-center p-3 rounded-xl hover:bg-gray-700 transition-colors duration-200 active-nav mb-2" onclick="switchTab('dashboard', this)">
+                    <i class="fas fa-tachometer-alt mr-4 text-xl text-red-500"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="#" class="nav-link flex items-center p-3 rounded-xl hover:bg-gray-700 transition-colors duration-200 mb-2" onclick="switchTab('student-management', this)">
+                    <i class="fas fa-users mr-4 text-xl"></i>
+                    <span>Students</span>
+                </a>
+                <a href="#" class="nav-link flex items-center p-3 rounded-xl hover:bg-gray-700 transition-colors duration-200 mb-2" onclick="switchTab('employee-management', this)">
+                    <i class="fas fa-user-tie mr-4 text-xl"></i>
+                    <span>Employees</span>
+                </a>
+                <a href="#" class="nav-link flex items-center p-3 rounded-xl hover:bg-gray-700 transition-colors duration-200 mb-2" onclick="switchTab('fees', this)">
+                    <i class="fas fa-money-bill-wave mr-4 text-xl"></i>
+                    <span>Fees</span>
+                </a>
+                <a href="#" class="nav-link flex items-center p-3 rounded-xl hover:bg-gray-700 transition-colors duration-200 mb-2" onclick="switchTab('attendance', this)">
+                    <i class="fas fa-user-check mr-4 text-xl"></i>
+                    <span>Attendance</span>
+                </a>
+                <a href="#" class="nav-link flex items-center p-3 rounded-xl hover:bg-gray-700 transition-colors duration-200 mb-2" onclick="switchTab('general-settings', this)">
+                    <i class="fas fa-cog mr-4 text-xl"></i>
+                    <span>General Settings</span>
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 overflow-y-auto main-content p-8">
+            <!-- Header for main content -->
+            <header class="flex justify-between items-center mb-8">
+                <div class="flex items-center w-full">
+                    <div class="relative w-full max-w-sm mr-4">
+                        <input type="text" placeholder="Search students by name or code" class="w-full p-2 pl-10 rounded-full border border-gray-300 focus:outline-none focus:ring-2 focus:ring-red-300">
+                        <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4 ml-auto">
+                    <span class="text-gray-500 text-sm">12:31pm, 2024-05-20</span>
+                    <div class="flex items-center space-x-2">
+                        <img src="https://placehold.co/40x40/cbd5e0/2d3748?text=HS" alt="User Profile" class="rounded-full">
+                        <span>Hi Admin</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Dashboard Section -->
+            <div id="dashboard-section" class="tab-content">
+                <h1 class="text-3xl font-bold text-gray-800 mb-6">Dashboard</h1>
+                
+                <!-- Summary Cards Section -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+                    <div class="summary-card bg-indigo-600">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <div class="text-sm">Total Students</div>
+                                <div class="text-4xl font-bold mt-2">1200</div>
+                                <div class="text-xs mt-1">This Month</div>
+                            </div>
+                            <i class="fas fa-users text-4xl opacity-30"></i>
+                        </div>
+                    </div>
+                    <div class="summary-card bg-green-600">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <div class="text-sm">Total Employees</div>
+                                <div class="text-4xl font-bold mt-2">50</div>
+                                <div class="text-xs mt-1">This Month</div>
+                            </div>
+                            <i class="fas fa-user-tie text-4xl opacity-30"></i>
+                        </div>
+                    </div>
+                    <div class="summary-card bg-orange-600">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <div class="text-sm">Revenue</div>
+                                <div class="text-4xl font-bold mt-2">PKR 150,000</div>
+                                <div class="text-xs mt-1">This Month</div>
+                            </div>
+                            <i class="fas fa-money-bill-wave text-4xl opacity-30"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Main Dashboard Content -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <!-- Verification & Chart Section -->
+                    <div class="lg:col-span-2">
+                        <!-- Welcome & Verification -->
+                        <div class="card p-6 flex items-center justify-between mb-8 bg-purple-50">
+                            <div class="flex items-center">
+                                <i class="fas fa-hand-paper text-3xl text-purple-700 mr-4"></i>
+                                <div>
+                                    <h2 class="text-xl font-bold text-gray-800">Welcome to Admin Dashboard</h2>
+                                    <p class="text-gray-600">Your account is not verified yet! Please verify your email address. <a href="#" class="text-blue-500 font-semibold">Verify now!</a></p>
+                                </div>
+                            </div>
+                            <img src="https://placehold.co/100x100/f1e5f5/5b21b6?text=User" alt="Admin Illustration" class="hidden sm:block">
+                        </div>
+
+                        <!-- Statistics Chart -->
+                        <div class="card p-6">
+                            <h2 class="text-xl font-bold text-gray-800 mb-4">Statistics</h2>
+                            <div class="flex justify-between items-center mb-4">
+                                <div class="flex items-center space-x-4">
+                                    <div class="flex items-center">
+                                        <span class="w-3 h-3 rounded-full bg-red-500 mr-2"></span>
+                                        <span class="text-sm text-gray-600">Expenses</span>
+                                    </div>
+                                    <div class="flex items-center">
+                                        <span class="w-3 h-3 rounded-full bg-blue-500 mr-2"></span>
+                                        <span class="text-sm text-gray-600">Income</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="h-64">
+                                <canvas id="statisticsChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Right Side Cards -->
+                    <div class="lg:col-span-1">
+                        <!-- Estimated Fee Card -->
+                        <div class="card p-6 mb-6">
+                            <h2 class="text-xl font-bold text-gray-800 mb-4">Estimated Fee This Month</h2>
+                            <div class="text-center mb-4">
+                                <div class="text-2xl font-bold text-red-500 mb-2">PKR 0</div>
+                                <span class="text-sm text-gray-500">Estimation</span>
+                            </div>
+                            <div class="flex justify-around text-center border-t border-gray-200 pt-4">
+                                <div>
+                                    <div class="text-2xl font-bold text-blue-500">PKR 0</div>
+                                    <div class="text-sm text-gray-600">Collections</div>
+                                </div>
+                                <div>
+                                    <div class="text-2xl font-bold text-red-500">PKR 0</div>
+                                    <div class="text-sm text-gray-600">Remainings</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Free SMS Gateway Card -->
+                        <div class="card p-6 flex items-center mb-6 bg-yellow-50">
+                            <div>
+                                <h3 class="text-lg font-bold text-gray-800">Free SMS Gateway</h3>
+                                <p class="text-sm text-gray-600">Send Unlimited Free SMS on Mobile Numbers.</p>
+                            </div>
+                            <img src="https://placehold.co/60x60/fef3c7/f59e0b?text=SMS" alt="SMS Icon" class="ml-4">
+                        </div>
+
+                        <!-- Today's Attendance Card -->
+                        <div class="card p-6 mb-6">
+                            <h3 class="text-lg font-bold text-gray-800 mb-4">Today Present Students</h3>
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-gray-600">Today Present Students</span>
+                                <span class="text-green-600 font-bold">0%</span>
+                            </div>
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-gray-600">Today Present Employees</span>
+                                <span class="text-green-600 font-bold">0%</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-600">This Month Fee Collection</span>
+                                <span class="text-green-600 font-bold">0%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Student Management Section -->
+            <div id="student-management-section" class="tab-content" style="display: none;">
+                <h1 class="text-3xl font-bold text-gray-800 mb-6">Student Management</h1>
+                <div class="card p-6 mb-6">
+                    <h2 class="text-xl font-bold text-gray-800 mb-4">Add New Student</h2>
+                    <form id="add-student-form" class="space-y-4">
+                        <div>
+                            <label for="new-student-name" class="block text-gray-600 mb-2">Student Name</label>
+                            <input type="text" id="new-student-name" class="w-full p-2 rounded-lg bg-gray-100 text-gray-800 border border-gray-300 focus:outline-none focus:border-red-500" placeholder="Enter student name">
+                        </div>
+                        <div>
+                            <label for="new-student-batch-select" class="block text-gray-600 mb-2">Batch</label>
+                            <select id="new-student-batch-select" class="w-full p-2 rounded-lg bg-gray-100 text-gray-800 border border-gray-300 focus:outline-none focus:border-red-500">
+                                <option value="">Select a batch</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="new-student-total-fees" class="block text-gray-600 mb-2">Total Fees</label>
+                            <input type="number" id="new-student-total-fees" class="w-full p-2 rounded-lg bg-gray-100 text-gray-800 border border-gray-300 focus:outline-none focus:border-red-500" placeholder="Enter total fees">
+                        </div>
+                        <button type="submit" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-6 rounded-xl transition-all duration-300 transform hover:scale-105">Add Student</button>
+                    </form>
+                </div>
+                
+                <div class="card p-6 overflow-x-auto">
+                    <h2 class="text-xl font-bold text-gray-800 mb-4">All Students</h2>
+                    <table class="min-w-full text-left">
+                        <thead>
+                            <tr class="border-b-2 border-gray-200 text-gray-600">
+                                <th class="py-2 px-4">Name</th>
+                                <th class="py-2 px-4">Batch</th>
+                                <th class="py-2 px-4">Fee Status</th>
+                                <th class="py-2 px-4">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="all-students-table-body" class="text-gray-800">
+                            <!-- Student data will be populated here by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <!-- Employee Management Section -->
+            <div id="employee-management-section" class="tab-content" style="display: none;">
+                <h1 class="text-3xl font-bold text-gray-800 mb-6">Employee Management</h1>
+                <div class="card p-6 mb-6">
+                    <h2 class="text-xl font-bold text-gray-800 mb-4">Add New Employee</h2>
+                    <form id="add-employee-form" class="space-y-4">
+                        <div>
+                            <label for="new-employee-name" class="block text-gray-600 mb-2">Employee Name</label>
+                            <input type="text" id="new-employee-name" class="w-full p-2 rounded-lg bg-gray-100 text-gray-800 border border-gray-300 focus:outline-none focus:border-red-500" placeholder="Enter employee name">
+                        </div>
+                        <div>
+                            <label for="new-employee-role" class="block text-gray-600 mb-2">Role</label>
+                            <input type="text" id="new-employee-role" class="w-full p-2 rounded-lg bg-gray-100 text-gray-800 border border-gray-300 focus:outline-none focus:border-red-500" placeholder="e.g., Teacher, Admin">
+                        </div>
+                        <button type="submit" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-6 rounded-xl transition-all duration-300 transform hover:scale-105">Add Employee</button>
+                    </form>
+                </div>
+                
+                <div class="card p-6 overflow-x-auto">
+                    <h2 class="text-xl font-bold text-gray-800 mb-4">All Employees</h2>
+                    <table class="min-w-full text-left">
+                        <thead>
+                            <tr class="border-b-2 border-gray-200 text-gray-600">
+                                <th class="py-2 px-4">Name</th>
+                                <th class="py-2 px-4">Role</th>
+                                <th class="py-2 px-4">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="all-employees-table-body" class="text-gray-800">
+                            <!-- Employee data will be populated here by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Fees Management Section -->
+            <div id="fees-section" class="tab-content" style="display: none;">
+                <h1 class="text-3xl font-bold text-gray-800 mb-6">Fee Management</h1>
+                <div class="card p-6">
+                    <form id="fee-form" class="space-y-4">
+                        <div>
+                            <label for="batch-select-fees" class="block text-gray-600 mb-2">Select Batch</label>
+                            <select id="batch-select-fees" class="w-full p-2 rounded-lg bg-gray-100 text-gray-800 border border-gray-300 focus:outline-none focus:border-red-500">
+                                <option value="">Select a batch</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="student-select" class="block text-gray-600 mb-2">Select Student</label>
+                            <select id="student-select" class="w-full p-2 rounded-lg bg-gray-100 text-gray-800 border border-gray-300 focus:outline-none focus:border-red-500" disabled>
+                                <option value="">First, select a batch</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="fee-amount" class="block text-gray-600 mb-2">Amount</label>
+                            <input type="number" id="fee-amount" class="w-full p-2 rounded-lg bg-gray-100 text-gray-800 border border-gray-300 focus:outline-none focus:border-red-500" placeholder="Enter amount">
+                        </div>
+                        <div>
+                            <label for="payment-date" class="block text-gray-600 mb-2">Date</label>
+                            <input type="date" id="payment-date" class="w-full p-2 rounded-lg bg-gray-100 text-gray-800 border border-gray-300 focus:outline-none focus:border-red-500">
+                        </div>
+                        <div class="flex gap-4">
+                            <button type="button" id="generate-receipt-btn" class="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-6 rounded-xl transition-all duration-300 transform hover:scale-105" onclick="generateReceipt()">Generate Receipt (PDF)</button>
+                            <button type="submit" class="flex-1 bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-6 rounded-xl transition-all duration-300 transform hover:scale-105">Submit Fee</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Attendance Section -->
+            <div id="attendance-section" class="tab-content" style="display: none;">
+                <h1 class="text-3xl font-bold text-gray-800 mb-6">Mark Attendance</h1>
+                <div class="card p-6">
+                    <form id="attendance-form" class="space-y-4">
+                        <div>
+                            <label for="batch-filter" class="block text-gray-600 mb-2">Select Batch</label>
+                            <select id="batch-filter" class="w-full p-2 rounded-lg bg-gray-100 text-gray-800 border border-gray-300 focus:outline-none focus:border-red-500">
+                                <option value="">All Batches</option>
+                            </select>
+                        </div>
+                        <div id="student-list" class="space-y-4">
+                            <!-- Student list will be populated by JS -->
+                        </div>
+                        <button type="submit" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-6 rounded-xl transition-all duration-300 transform hover:scale-105">Save Attendance</button>
+                        </form>
+                </div>
+            </div>
+
+            <!-- General Settings Section -->
+            <div id="general-settings-section" class="tab-content" style="display: none;">
+                <h1 class="text-3xl font-bold text-gray-800 mb-6">General Settings</h1>
+                <div class="card p-6">
+                    <h2 class="text-xl font-bold text-gray-800 mb-4">Manage Batches</h2>
+                    <form id="add-batch-form" class="space-y-4 mb-6">
+                        <div>
+                            <label for="new-batch-name" class="block text-gray-600 mb-2">New Batch Name</label>
+                            <input type="text" id="new-batch-name" class="w-full p-2 rounded-lg bg-gray-100 text-gray-800 border border-gray-300 focus:outline-none focus:border-red-500" placeholder="e.g., Batch 2025-A">
+                        </div>
+                        <button type="submit" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-6 rounded-xl transition-all duration-300 transform hover:scale-105">Add Batch</button>
+                    </form>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full text-left">
+                            <thead>
+                                <tr class="border-b-2 border-gray-200 text-gray-600">
+                                    <th class="py-2 px-4">Batch Name</th>
+                                    <th class="py-2 px-4">Total Students</th>
+                                    <th class="py-2 px-4">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="all-batches-table-body" class="text-gray-800">
+                                <!-- Batch data will be populated here by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Custom Modal UI for alerts/messages -->
+            <div id="custom-modal" class="fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center p-4 z-50 hidden">
+                <div class="card p-6 w-full max-w-sm text-center">
+                    <div id="modal-content" class="text-gray-800 mb-4 text-lg"></div>
+                    <button onclick="closeModal()" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-lg transition-all duration-300">OK</button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- JavaScript for functionality -->
+    <script>
+        // Mock data for the system
+        // The paid property is now set to 0 for all students initially.
+        let students = [
+            { id: 1, name: "Imran Ahmed", batch: "Batch 2025-A", fees: 15000, paid: 15000, remarks: "New student" },
+            { id: 2, name: "Fatima Ali", batch: "Batch 2024-C", fees: 18000, paid: 5000, remarks: "New student" },
+            { id: 3, name: "Sajid Mahmood", batch: "Batch 2025-A", fees: 15000, paid: 0, remarks: "New student" },
+            { id: 4, name: "Aaliya Khan", batch: "Batch 2024-C", fees: 18000, paid: 18000, remarks: "New student" }
+        ];
+
+        let employees = [
+            { id: 1, name: "Haris Khan", role: "Principal" },
+            { id: 2, name: "Saima Naz", role: "Teacher" },
+            { id: 3, name: "Jamal Ansari", role: "Admin Staff" },
+        ];
+
+        let batches = [
+            { id: 1, name: "Batch 2025-A" },
+            { id: 2, name: "Batch 2024-C" }
+        ];
+
+        let statisticsChart;
+
+        // Custom Modal Functions
+        function showModal(message) {
+            document.getElementById('modal-content').innerText = message;
+            document.getElementById('custom-modal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('custom-modal').classList.add('hidden');
+        }
+
+        // Function to switch between tabs
+        function switchTab(tabId, element) {
+            const contents = document.querySelectorAll('.tab-content');
+            contents.forEach(content => {
+                content.style.display = 'none';
+            });
+            const section = document.getElementById(`${tabId}-section`);
+            if (section) {
+                section.style.display = 'block';
+            }
+
+            // Update active state of sidebar links
+            const navLinks = document.querySelectorAll('.nav-link');
+            navLinks.forEach(link => {
+                link.classList.remove('active-nav');
+                const icon = link.querySelector('i');
+                if (icon) {
+                    icon.classList.remove('text-red-500');
+                }
+            });
+            if (element) {
+                element.classList.add('active-nav');
+                const icon = element.querySelector('i');
+                if (icon) {
+                    icon.classList.add('text-red-500');
+                }
+            }
+            
+            if (tabId === 'dashboard') {
+                updateDashboard();
+            } else if (tabId === 'student-management') {
+                populateStudentForms();
+                displayAllStudents();
+            } else if (tabId === 'employee-management') {
+                displayAllEmployees();
+            } else if (tabId === 'fees') {
+                populateFeeForm();
+            } else if (tabId === 'attendance') {
+                populateAttendanceForm();
+            } else if (tabId === 'general-settings') {
+                populateSettings();
+            }
+        }
+        
+        // Function to update the dashboard charts and data
+        function updateDashboard() {
+            // Update summary cards
+            document.querySelector('#dashboard-section .bg-indigo-600 .text-4xl').innerText = students.length;
+            document.querySelector('#dashboard-section .bg-green-600 .text-4xl').innerText = employees.length;
+            
+            // Calculate and update revenue/profit
+            let totalRevenue = students.reduce((sum, s) => sum + s.paid, 0);
+            document.querySelector('#dashboard-section .bg-orange-600 .text-4xl').innerText = `PKR ${totalRevenue.toLocaleString()}`;
+
+            // Update statistics chart
+            const incomeData = [100000, 150000, 120000, 180000, 200000]; // Mock data
+            const expensesData = [50000, 70000, 60000, 85000, 90000]; // Mock data
+            const labels = ['Jan', 'Feb', 'Mar', 'Apr', 'May'];
+
+            const data = {
+                labels: labels,
+                datasets: [{
+                    label: 'Expenses',
+                    data: expensesData,
+                    borderColor: '#ef4444',
+                    backgroundColor: 'rgba(239, 68, 68, 0.5)',
+                    fill: false,
+                    tension: 0.1
+                }, {
+                    label: 'Income',
+                    data: incomeData,
+                    borderColor: '#3b82f6',
+                    backgroundColor: 'rgba(59, 130, 246, 0.5)',
+                    fill: false,
+                    tension: 0.1
+                }]
+            };
+
+            const config = {
+                type: 'line',
+                data: data,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            };
+
+            const ctx = document.getElementById('statisticsChart');
+            if (statisticsChart) {
+                statisticsChart.destroy();
+            }
+            if (ctx) {
+                statisticsChart = new Chart(ctx, config);
+            }
+        }
+
+        // --- Student Management Functions ---
+        function populateStudentForms() {
+            const batchSelect = document.getElementById('new-student-batch-select');
+            batchSelect.innerHTML = '<option value="">Select a batch</option>';
+            batches.forEach(batch => {
+                const option = document.createElement('option');
+                option.value = batch.name;
+                option.innerText = batch.name;
+                batchSelect.appendChild(option);
+            });
+        }
+
+        function displayAllStudents() {
+            const tableBody = document.getElementById('all-students-table-body');
+            tableBody.innerHTML = '';
+            students.forEach(student => {
+                const feeStatus = student.paid >= student.fees ? 'Paid' : 'Unpaid';
+                const statusColor = student.paid >= student.fees ? 'text-green-600' : 'text-red-600';
+                
+                const row = document.createElement('tr');
+                row.className = 'border-b border-gray-200 hover:bg-gray-100 transition-colors duration-200';
+                row.innerHTML = `
+                    <td class="py-2 px-4 whitespace-nowrap">${student.name}</td>
+                    <td class="py-2 px-4 whitespace-nowrap">${student.batch}</td>
+                    <td class="py-2 px-4 whitespace-nowrap"><span class="font-semibold ${statusColor}">${feeStatus}</span></td>
+                    <td class="py-2 px-4 whitespace-nowrap">
+                        <button onclick="editStudent(${student.id})" class="text-blue-500 hover:text-blue-700 mr-2"><i class="fas fa-edit"></i></button>
+                        <button onclick="deleteStudent(${student.id})" class="text-red-500 hover:text-red-700"><i class="fas fa-trash-alt"></i></button>
+                    </td>
+                `;
+                tableBody.appendChild(row);
+            });
+        }
+        
+        document.getElementById('add-student-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const name = document.getElementById('new-student-name').value;
+            const batch = document.getElementById('new-student-batch-select').value;
+            const fees = document.getElementById('new-student-total-fees').value;
+            
+            if (name && batch && fees) {
+                const newStudent = {
+                    id: students.length + 1,
+                    name: name,
+                    batch: batch,
+                    fees: parseInt(fees), 
+                    paid: 0, 
+                    remarks: "New student"
+                };
+                students.push(newStudent);
+                showModal(`Student "${name}" successfully added!`);
+                document.getElementById('add-student-form').reset();
+                displayAllStudents();
+                updateDashboard();
+            } else {
+                showModal('Please enter all information!');
+            }
+        });
+
+        function editStudent(id) {
+            showModal(`Edit functionality for student ID ${id} is under development.`);
+        }
+
+        function deleteStudent(id) {
+            // Using a custom modal instead of alert()
+            document.getElementById('modal-content').innerHTML = 'Are you sure you want to delete this student?';
+            document.getElementById('custom-modal').classList.remove('hidden');
+            document.querySelector('#custom-modal button').onclick = () => {
+                students = students.filter(s => s.id !== id);
+                displayAllStudents();
+                updateDashboard();
+                closeModal();
+            };
+        }
+        
+        // --- Employee Management Functions ---
+        function displayAllEmployees() {
+            const tableBody = document.getElementById('all-employees-table-body');
+            tableBody.innerHTML = '';
+            employees.forEach(employee => {
+                const row = document.createElement('tr');
+                row.className = 'border-b border-gray-200 hover:bg-gray-100 transition-colors duration-200';
+                row.innerHTML = `
+                    <td class="py-2 px-4 whitespace-nowrap">${employee.name}</td>
+                    <td class="py-2 px-4 whitespace-nowrap">${employee.role}</td>
+                    <td class="py-2 px-4 whitespace-nowrap">
+                        <button onclick="editEmployee(${employee.id})" class="text-blue-500 hover:text-blue-700 mr-2"><i class="fas fa-edit"></i></button>
+                        <button onclick="deleteEmployee(${employee.id})" class="text-red-500 hover:text-red-700"><i class="fas fa-trash-alt"></i></button>
+                    </td>
+                `;
+                tableBody.appendChild(row);
+            });
+        }
+        
+        document.getElementById('add-employee-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const name = document.getElementById('new-employee-name').value;
+            const role = document.getElementById('new-employee-role').value;
+            
+            if (name && role) {
+                const newEmployee = {
+                    id: employees.length + 1,
+                    name: name,
+                    role: role
+                };
+                employees.push(newEmployee);
+                showModal(`Employee "${name}" successfully added!`);
+                document.getElementById('add-employee-form').reset();
+                displayAllEmployees();
+                updateDashboard();
+            } else {
+                showModal('Please enter all information!');
+            }
+        });
+        
+        function editEmployee(id) {
+            showModal(`Edit functionality for employee ID ${id} is under development.`);
+        }
+
+        function deleteEmployee(id) {
+            // Using a custom modal instead of alert()
+            document.getElementById('modal-content').innerHTML = 'Are you sure you want to delete this employee?';
+            document.getElementById('custom-modal').classList.remove('hidden');
+            document.querySelector('#custom-modal button').onclick = () => {
+                employees = employees.filter(e => e.id !== id);
+                displayAllEmployees();
+                updateDashboard();
+                closeModal();
+            };
+        }
+
+        // --- Fees Management Functions ---
+        function populateFeeForm() {
+            const batchSelect = document.getElementById('batch-select-fees');
+            batchSelect.innerHTML = '<option value="">Select a batch</option>';
+            batches.forEach(batch => {
+                const option = document.createElement('option');
+                option.value = batch.name;
+                option.innerText = batch.name;
+                batchSelect.appendChild(option);
+            });
+
+            // Initially disable the student select and clear it
+            const studentSelect = document.getElementById('student-select');
+            studentSelect.disabled = true;
+            studentSelect.innerHTML = '<option value="">First, select a batch</option>';
+        }
+
+        // Function to populate students based on the selected batch
+        document.getElementById('batch-select-fees').addEventListener('change', (e) => {
+            const selectedBatch = e.target.value;
+            const studentSelect = document.getElementById('student-select');
+            
+            // Clear existing options
+            studentSelect.innerHTML = '';
+
+            if (selectedBatch === "") {
+                studentSelect.innerHTML = '<option value="">First, select a batch</option>';
+                studentSelect.disabled = true;
+                return;
+            }
+
+            // Filter students by the selected batch
+            const filteredStudents = students.filter(s => s.batch === selectedBatch);
+
+            // Populate the student dropdown
+            if (filteredStudents.length > 0) {
+                studentSelect.disabled = false;
+                studentSelect.innerHTML = '<option value="">Select a student</option>';
+                filteredStudents.forEach(student => {
+                    const option = document.createElement('option');
+                    option.value = student.id;
+                    option.innerText = student.name;
+                    studentSelect.appendChild(option);
+                });
+            } else {
+                studentSelect.disabled = true;
+                studentSelect.innerHTML = '<option value="">No students in this batch</option>';
+            }
+        });
+
+        document.getElementById('fee-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const studentId = document.getElementById('student-select').value;
+            const amount = document.getElementById('fee-amount').value;
+            if (studentId && amount) {
+                const student = students.find(s => s.id == studentId);
+                student.paid += parseInt(amount);
+                showModal(`Fee for ${student.name} saved!`);
+                document.getElementById('fee-form').reset();
+                updateDashboard();
+                // Re-initialize the fees form after submission
+                populateFeeForm();
+            } else {
+                showModal('Please enter all information!');
+            }
+        });
+        
+        function generateReceipt() {
+            const { jsPDF } = window.jspdf;
+            
+            const studentId = document.getElementById('student-select').value;
+            const amount = document.getElementById('fee-amount').value;
+            const paymentDate = document.getElementById('payment-date').value;
+            
+            if (!studentId || !amount || !paymentDate) {
+                showModal('Please select a student, enter an amount, and a date to generate a receipt!');
+                return;
+            }
+            
+            const student = students.find(s => s.id == studentId);
+            
+            const doc = new jsPDF();
+            
+            doc.setFontSize(22);
+            doc.text("HHC Academy Fee Receipt", 20, 20);
+            
+            doc.setFontSize(14);
+            doc.text(`Receipt Date: ${new Date().toLocaleDateString()}`, 20, 35);
+            doc.line(20, 40, 190, 40);
+            
+            doc.setFontSize(12);
+            doc.text("Student Details:", 20, 50);
+            doc.text(`Student Name: ${student.name}`, 30, 60);
+            doc.text(`Batch: ${student.batch}`, 30, 70);
+            
+            doc.text("Payment Details:", 20, 90);
+            doc.text(`Amount Paid: PKR ${parseInt(amount).toLocaleString()}`, 30, 100);
+            doc.text(`Payment Date: ${paymentDate}`, 30, 110);
+            
+            doc.text("This is to acknowledge the successful payment of fees.", 20, 130);
+            
+            doc.text("________________________", 140, 150);
+            doc.text("Authorized Signature", 140, 155);
+            
+            doc.save(`receipt_${student.name.replace(/ /g, '_')}_${paymentDate}.pdf`);
+        }
+
+        // --- Attendance Management Functions ---
+        function populateAttendanceForm() {
+            const batchFilter = document.getElementById('batch-filter');
+            batchFilter.innerHTML = '<option value="">All Batches</option>';
+            batches.forEach(batch => {
+                const option = document.createElement('option');
+                option.value = batch.name;
+                option.innerText = batch.name;
+                batchFilter.appendChild(option);
+            });
+            populateStudentList();
+        }
+
+        document.getElementById('batch-filter').addEventListener('change', (e) => {
+            populateStudentList(e.target.value);
+        });
+
+        function populateStudentList(filterBatch = null) {
+            const studentListDiv = document.getElementById('student-list');
+            studentListDiv.innerHTML = '';
+            let filteredStudents = students;
+            if (filterBatch) {
+                filteredStudents = students.filter(s => s.batch === filterBatch);
+            }
+
+            filteredStudents.forEach(student => {
+                const studentDiv = document.createElement('div');
+                studentDiv.className = 'flex items-center justify-between p-3 rounded-xl bg-gray-100 border border-gray-200';
+                studentDiv.innerHTML = `
+                    <span>${student.name}</span>
+                    <div>
+                        <input type="radio" id="present-${student.id}" name="attendance-${student.id}" value="present" checked>
+                        <label for="present-${student.id}" class="ml-2">Present</label>
+                        <input type="radio" id="absent-${student.id}" name="attendance-${student.id}" value="absent" class="mr-4">
+                        <label for="absent-${student.id}" class="ml-2">Absent</label>
+                    </div>
+                `;
+                studentListDiv.appendChild(studentDiv);
+            });
+        }
+        
+        document.getElementById('attendance-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            showModal('Attendance saved!');
+        });
+        
+        // --- General Settings Functions ---
+        function populateSettings() {
+            const tableBody = document.getElementById('all-batches-table-body');
+            tableBody.innerHTML = '';
+
+            batches.forEach(batch => {
+                const totalStudents = students.filter(s => s.batch === batch.name).length;
+                const row = document.createElement('tr');
+                row.className = 'border-b border-gray-200 hover:bg-gray-100 transition-colors duration-200';
+                row.innerHTML = `
+                    <td class="py-2 px-4 whitespace-nowrap">${batch.name}</td>
+                    <td class="py-2 px-4 whitespace-nowrap">${totalStudents}</td>
+                    <td class="py-2 px-4 whitespace-nowrap">
+                        <button onclick="deleteBatch('${batch.name}')" class="text-red-500 hover:text-red-700"><i class="fas fa-trash-alt"></i></button>
+                    </td>
+                `;
+                tableBody.appendChild(row);
+            });
+        }
+
+        document.getElementById('add-batch-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const name = document.getElementById('new-batch-name').value;
+            if (name) {
+                const isDuplicate = batches.some(batch => batch.name.toLowerCase() === name.toLowerCase());
+                if (isDuplicate) {
+                    showModal('Error: This batch name already exists.');
+                    return;
+                }
+                const newBatch = { id: batches.length + 1, name: name };
+                batches.push(newBatch);
+                showModal(`Batch "${name}" added successfully!`);
+                document.getElementById('add-batch-form').reset();
+                populateSettings();
+                populateStudentForms();
+                populateAttendanceForm();
+            } else {
+                showModal('Please enter a batch name.');
+            }
+        });
+        
+        function deleteBatch(batchName) {
+            // Using a custom modal instead of alert()
+            document.getElementById('modal-content').innerHTML = `Are you sure you want to delete the batch "${batchName}"? All students in this batch will be unassigned.`;
+            document.getElementById('custom-modal').classList.remove('hidden');
+            document.querySelector('#custom-modal button').onclick = () => {
+                batches = batches.filter(b => b.name !== batchName);
+                students.forEach(s => {
+                    if (s.batch === batchName) {
+                        s.batch = 'Unassigned';
+                    }
+                });
+                populateSettings();
+                populateStudentForms();
+                populateAttendanceForm();
+                closeModal();
+            };
+        }
+        
+        // Initialize the app on page load
+        window.onload = function() {
+            // Find the initial active tab and manually set the active class and icon color
+            const initialActiveLink = document.querySelector('.nav-link');
+            if (initialActiveLink) {
+                switchTab('student-management', initialActiveLink); // Start on the student management
+            }
+        }
+    </script>
+</body>
+</html>
